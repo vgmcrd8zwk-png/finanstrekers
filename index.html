@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ФинансТрекер</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f1117;--bg2:#161a24;--bg3:#1e2235;--border:#2a3050;--border2:#3a4468;--gold:#d4a017;--gold2:#f0c040;--gold-dim:#8a6510;--text:#e8eaf0;--muted:#7a839e;--income:#3ecf8e;--expense:#ff5470;--accent:#818cf8;--ff:'Courier New',Courier,monospace;--fd:Georgia,'Times New Roman',serif;--r:14px;}
+html{font-size:15px;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--ff);min-height:100vh;display:flex;flex-direction:column;}
+header{background:var(--bg2);border-bottom:2px solid var(--gold-dim);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:200;box-shadow:0 4px 32px #0008;}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo-ruble{width:42px;height:42px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--fd);font-size:1.5rem;font-weight:900;color:#0f1117;box-shadow:0 0 20px #d4a01755;}
+.logo-name{font-family:var(--fd);font-size:1.35rem;font-weight:700;color:var(--text);letter-spacing:-.01em;}
+.logo-name em{color:var(--gold);font-style:italic}
+nav{display:flex;gap:4px}
+.nav-btn{background:none;border:none;color:var(--muted);font-family:var(--ff);font-size:0.78rem;padding:8px 14px;border-radius:8px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:7px;white-space:nowrap;}
+.nav-btn:hover{background:var(--bg3);color:var(--text)}
+.nav-btn.active{background:linear-gradient(135deg,var(--gold-dim),#5a4000);color:var(--gold2);font-weight:600;border:1px solid var(--gold-dim);}
+.nav-icon{font-size:1rem}
+.mobile-nav{display:none;background:var(--bg2);border-top:1px solid var(--border);padding:8px 12px;gap:4px;position:fixed;bottom:0;left:0;right:0;z-index:200;justify-content:space-around;}
+.mobile-nav .nav-btn{flex-direction:column;gap:3px;font-size:0.65rem;padding:6px 10px;}
+.mobile-nav .nav-icon{font-size:1.2rem}
+main{flex:1;padding:32px 28px 80px;max-width:1100px;width:100%;margin:0 auto;}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.ph{margin-bottom:28px;display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.ph h1{font-family:var(--fd);font-size:2rem;font-weight:900;line-height:1;}
+.ph h1 .g{color:var(--gold);font-style:italic}
+.ph-sub{font-size:0.75rem;color:var(--muted);margin-top:5px}
+.gold-line{height:2px;background:linear-gradient(90deg,var(--gold),transparent);margin-bottom:24px;border-radius:2px;}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:22px 20px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--card-color,var(--gold));}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 40px #0007}
+.card-label{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+.card-val{font-family:var(--fd);font-size:1.8rem;font-weight:700;color:var(--card-color,var(--gold));margin-bottom:4px;}
+.card-hint{font-size:0.7rem;color:var(--muted)}
+.card-glyph{position:absolute;right:14px;bottom:-6px;font-size:4.5rem;opacity:.06;font-family:var(--fd);pointer-events:none;user-select:none;}
+.c-income{--card-color:var(--income)}.c-expense{--card-color:var(--expense)}.c-balance{--card-color:var(--accent)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;}
+.panel-title{font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.panel-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.rlist{list-style:none;display:flex;flex-direction:column;gap:8px}
+.ritem{display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:0.8rem;transition:border-color .2s;}
+.ritem:hover{border-color:var(--border2)}
+.rdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.rdot.income{background:var(--income);box-shadow:0 0 8px var(--income)}
+.rdot.expense{background:var(--expense);box-shadow:0 0 8px var(--expense)}
+.rdesc{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcat{color:var(--muted);font-size:0.72rem;margin-right:4px}
+.ramt{font-weight:600}.ramt.income{color:var(--income)}.ramt.expense{color:var(--expense)}
+.catbars{display:flex;flex-direction:column;gap:10px}
+.catrow{display:flex;align-items:center;gap:10px;font-size:0.77rem}
+.catlabel{width:85px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.cattrack{flex:1;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.catfill{height:100%;border-radius:3px;background:var(--gold);transition:width .6s ease}
+.catval{width:80px;text-align:right;color:var(--muted);font-size:0.72rem}
+.empty{color:var(--muted);font-size:0.82rem;text-align:center;padding:28px 16px;line-height:1.7;}
+.empty-icon{font-size:2rem;margin-bottom:8px;opacity:.4}
+.fbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+.fsel{background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--ff);font-size:0.78rem;padding:8px 12px;border-radius:8px;cursor:pointer;outline:none;transition:border-color .2s;}
+.fsel:focus{border-color:var(--gold-dim)}.fsel option{background:var(--bg2)}
+.btn-ghost{background:none;border:1px solid var(--expense);color:var(--expense);font-family:var(--ff);font-size:0.75rem;padding:7px 14px;border-radius:8px;cursor:pointer;transition:all .2s;}
+.btn-ghost:hover{background:var(--expense);color:#fff}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:0.8rem}
+thead th{color:var(--muted);font-size:0.68rem;text-transform:uppercase;letter-spacing:.08em;padding:10px 14px;border-bottom:1px solid var(--border);text-align:left;}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+tbody tr:hover{background:var(--bg3)}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:0.7rem;font-weight:600;}
+.badge.income{background:#3ecf8e18;color:var(--income);border:1px solid #3ecf8e44}
+.badge.expense{background:#ff547018;color:var(--expense);border:1px solid #ff547044}
+.delbtn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px 8px;transition:color .15s;border-radius:6px;}
+.delbtn:hover{color:var(--expense);background:#ff547015}
+.form-wrap{max-width:520px}
+.type-toggle{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px;}
+.ttype{flex:1;background:none;border:none;color:var(--muted);font-family:var(--ff);font-size:0.85rem;padding:12px;cursor:pointer;transition:all .2s;}
+.ttype.active{background:linear-gradient(135deg,var(--gold-dim),#5a4000);color:var(--gold2);font-weight:600;}
+.fgroup{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.flabel{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.finput{background:var(--bg2);border:1px solid var(--border);color:var(--text);font-family:var(--ff);font-size:0.9rem;padding:12px 14px;border-radius:9px;outline:none;transition:border-color .2s;width:100%;}
+.finput:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px #d4a01715}
+.finput option{background:var(--bg2)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0f1117;border:none;font-family:var(--ff);font-weight:600;font-size:0.9rem;padding:14px 28px;border-radius:10px;cursor:pointer;letter-spacing:.04em;transition:all .2s;box-shadow:0 4px 20px #d4a01740;width:100%;}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 8px 28px #d4a01760}
+.btn-gold:active{transform:translateY(0)}
+.fmsg{font-size:0.8rem;color:var(--income);min-height:18px;margin-top:6px}
+.fmsg.err{color:var(--expense)}
+.ana-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.full{grid-column:1/-1}
+.ana-bars{display:flex;flex-direction:column;gap:14px}
+.anarow{display:flex;align-items:center;gap:14px;font-size:0.8rem}
+.analabel{width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anatrack{flex:1;height:10px;background:var(--bg3);border-radius:5px;overflow:hidden}
+.anafill{height:100%;border-radius:5px;transition:width .7s ease}
+.anaval{width:100px;text-align:right;font-weight:600;color:var(--expense)}
+.stbl{width:100%;border-collapse:collapse;font-size:0.8rem}
+.stbl th{color:var(--muted);font-size:0.68rem;text-transform:uppercase;letter-spacing:.07em;padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
+.stbl td{padding:9px 10px;border-bottom:1px solid var(--border)}
+.stats{display:flex;flex-direction:column;gap:0}
+.sitem{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);font-size:0.8rem;}
+.sitem span{color:var(--muted)}.sitem strong{color:var(--text)}
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--bg3);border:1px solid var(--border2);color:var(--text);font-family:var(--ff);font-size:0.8rem;padding:10px 22px;border-radius:30px;box-shadow:0 8px 32px #000b;pointer-events:none;opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+@media(max-width:800px){.cards{grid-template-columns:1fr 1fr}.two-col,.ana-grid{grid-template-columns:1fr}.full{grid-column:1}nav{display:none}.mobile-nav{display:flex}main{padding:20px 16px 100px}.ph h1{font-size:1.5rem}}
+@media(max-width:520px){.cards{grid-template-columns:1fr}header{padding:0 16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-ruble">₽</div>
+    <div><div class="logo-name">Финанс<em>Трекер</em></div></div>
+  </div>
+  <nav>
+    <button class="nav-btn active" data-page="dashboard"><span class="nav-icon">◈</span> Обзор</button>
+    <button class="nav-btn" data-page="transactions"><span class="nav-icon">◇</span> Операции</button>
+    <button class="nav-btn" data-page="add"><span class="nav-icon">✦</span> Добавить</button>
+    <button class="nav-btn" data-page="analytics"><span class="nav-icon">◉</span> Аналитика</button>
+  </nav>
+</header>
+<div class="mobile-nav">
+  <button class="nav-btn active" data-page="dashboard"><span class="nav-icon">◈</span>Обзор</button>
+  <button class="nav-btn" data-page="transactions"><span class="nav-icon">◇</span>Операции</button>
+  <button class="nav-btn" data-page="add"><span class="nav-icon">✦</span>Добавить</button>
+  <button class="nav-btn" data-page="analytics"><span class="nav-icon">◉</span>Аналитика</button>
+</div>
+<main>
+  <section class="page active" id="page-dashboard">
+    <div class="ph">
+      <div><h1>Обзор <span class="g">финансов</span></h1><div class="ph-sub" id="date-str"></div></div>
+      <div style="font-size:0.78rem;color:var(--muted);background:var(--bg2);border:1px solid var(--border);padding:6px 14px;border-radius:20px">Баланс: <span id="hdr-balance" style="color:var(--gold);font-weight:600">0 ₽</span></div>
+    </div>
+    <div class="gold-line"></div>
+    <div class="cards">
+      <div class="card c-income"><div class="card-label">Доходы</div><div class="card-val" id="c-income">0 ₽</div><div class="card-hint">за всё время ↑</div><div class="card-glyph">↑</div></div>
+      <div class="card c-expense"><div class="card-label">Расходы</div><div class="card-val" id="c-expense">0 ₽</div><div class="card-hint">за всё время ↓</div><div class="card-glyph">↓</div></div>
+      <div class="card c-balance"><div class="card-label">Чистый баланс</div><div class="card-val" id="c-balance">0 ₽</div><div class="card-hint">доходы − расходы</div><div class="card-glyph">◎</div></div>
+    </div>
+    <div class="two-col">
+      <div class="panel"><div class="panel-title">Последние операции</div><ul class="rlist" id="recent-list"><li class="empty"><div class="empty-icon">📋</div>Операций пока нет.<br>Добавьте первую!</li></ul></div>
+      <div class="panel"><div class="panel-title">Топ категорий расходов</div><div class="catbars" id="top-cats"><div class="empty"><div class="empty-icon">📊</div>Нет данных</div></div></div>
+    </div>
+  </section>
+  <section class="page" id="page-transactions">
+    <div class="ph"><div><h1>Все <span class="g">операции</span></h1><div class="ph-sub" id="tx-count-label">0 записей</div></div></div>
+    <div class="gold-line"></div>
+    <div class="fbar">
+      <select class="fsel" id="f-type"><option value="">Все типы</option><option value="income">Доходы</option><option value="expense">Расходы</option></select>
+      <select class="fsel" id="f-cat"><option value="">Все категории</option></select>
+      <select class="fsel" id="f-sort"><option value="date-desc">Сначала новые</option><option value="date-asc">Сначала старые</option><option value="amt-desc">Больше сумма</option><option value="amt-asc">Меньше сумма</option></select>
+      <button class="btn-ghost" id="btn-clear">✕ Сбросить</button>
+    </div>
+    <div class="panel tbl-wrap">
+      <table><thead><tr><th>Дата</th><th>Описание</th><th>Категория</th><th>Тип</th><th>Сумма</th><th></th></tr></thead>
+      <tbody id="tx-body"><tr><td colspan="6" class="empty">Нет операций</td></tr></tbody></table>
+    </div>
+  </section>
+  <section class="page" id="page-add">
+    <div class="ph"><div><h1>Новая <span class="g">операция</span></h1><div class="ph-sub">Заполните все поля</div></div></div>
+    <div class="gold-line"></div>
+    <div class="panel" style="max-width:540px"><div class="form-wrap">
+      <div class="type-toggle"><button class="ttype active" data-t="expense">↓ Расход</button><button class="ttype" data-t="income">↑ Доход</button></div>
+      <div class="fgroup"><label class="flabel">Сумма (₽)</label><input type="number" class="finput" id="fa" placeholder="0.00" min="0.01" step="0.01"/></div>
+      <div class="fgroup"><label class="flabel">Описание</label><input type="text" class="finput" id="fd" placeholder="На что потратили / откуда доход?"/></div>
+      <div class="fgroup"><label class="flabel">Категория</label><select class="finput" id="fc"><option value="">— Выберите —</option></select></div>
+      <div class="fgroup"><label class="flabel">Дата</label><input type="date" class="finput" id="fdt"/></div>
+      <button class="btn-gold" id="btn-add">✦ Добавить операцию</button>
+      <div class="fmsg" id="fmsg"></div>
+    </div></div>
+  </section>
+  <section class="page" id="page-analytics">
+    <div class="ph"><div><h1>Аналитика <span class="g">расходов</span></h1><div class="ph-sub">Разбивка по категориям</div></div></div>
+    <div class="gold-line"></div>
+    <div class="ana-grid">
+      <div class="panel full"><div class="panel-title">Расходы по категориям</div><div class="ana-bars" id="ana-bars"><div class="empty"><div class="empty-icon">📉</div>Нет расходов</div></div></div>
+      <div class="panel"><div class="panel-title">Сводная таблица</div><table class="stbl"><thead><tr><th>Категория</th><th>Сумма</th><th>%</th></tr></thead><tbody id="stbl-body"><tr><td colspan="3" class="empty">Нет данных</td></tr></tbody></table></div>
+      <div class="panel"><div class="panel-title">Статистика</div><div class="stats">
+        <div class="sitem"><span>Всего операций</span><strong id="st-cnt">0</strong></div>
+        <div class="sitem"><span>Средний расход</span><strong id="st-ae">0 ₽</strong></div>
+        <div class="sitem"><span>Средний доход</span><strong id="st-ai">0 ₽</strong></div>
+        <div class="sitem"><span>Макс. расход</span><strong id="st-me">0 ₽</strong></div>
+        <div class="sitem"><span>Макс. доход</span><strong id="st-mi">0 ₽</strong></div>
+        <div class="sitem"><span>Всего доходов</span><strong id="st-ti" style="color:var(--income)">0 ₽</strong></div>
+        <div class="sitem"><span>Всего расходов</span><strong id="st-te" style="color:var(--expense)">0 ₽</strong></div>
+      </div></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const CATS={expense:['Еда и напитки','Транспорт','Жильё и ЖКХ','Развлечения','Здоровье','Одежда','Техника','Образование','Кафе и рестораны','Спорт','Другое'],income:['Зарплата','Фриланс','Инвестиции','Подарок','Продажа','Стипендия','Другое']};
+let txs=(()=>{try{return JSON.parse(localStorage.getItem('ft2_txs')||'[]')}catch(e){return[]}})();
+let curType='expense';
+const esc=str=>String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const save=()=>{try{localStorage.setItem('ft2_txs',JSON.stringify(txs))}catch(e){}};
+const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₽';
+const avg=arr=>arr.length?arr.reduce((s,t)=>s+t.amount,0)/arr.length:0;
+const maxA=arr=>arr.length?Math.max(...arr.map(t=>t.amount)):0;
+document.querySelectorAll('.nav-btn').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll(`[data-page="${btn.dataset.page}"]`).forEach(b=>b.classList.add('active'));document.getElementById('page-'+btn.dataset.page).classList.add('active');render();});});
+document.getElementById('date-str').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+document.getElementById('fdt').value=new Date().toISOString().slice(0,10);
+document.querySelectorAll('.ttype').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.ttype').forEach(b=>b.classList.remove('active'));btn.classList.add('active');curType=btn.dataset.t;fillCats();});});
+function fillCats(){const sel=document.getElementById('fc');sel.innerHTML='<option value="">— Выберите —</option>';CATS[curType].forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});}
+fillCats();
+document.getElementById('btn-add').addEventListener('click',()=>{
+  const amount=parseFloat(document.getElementById('fa').value);
+  const desc=document.getElementById('fd').value.trim();
+  const cat=document.getElementById('fc').value;
+  const date=document.getElementById('fdt').value;
+  const msg=document.getElementById('fmsg');
+  if(!amount||amount<=0){msg.textContent='⚠ Введите корректную сумму';msg.className='fmsg err';return}
+  if(!desc){msg.textContent='⚠ Введите описание';msg.className='fmsg err';return}
+  if(!cat){msg.textContent='⚠ Выберите категорию';msg.className='fmsg err';return}
+  if(!date){msg.textContent='⚠ Выберите дату';msg.className='fmsg err';return}
+  txs.unshift({id:Date.now(),type:curType,amount,desc,cat,date});
+  save();msg.textContent='✓ Операция добавлена!';msg.className='fmsg';
+  document.getElementById('fa').value='';document.getElementById('fd').value='';document.getElementById('fc').value='';document.getElementById('fdt').value=new Date().toISOString().slice(0,10);
+  toast('Операция добавлена ✓');render();setTimeout(()=>msg.textContent='',3000);
+});
+window.delTx=id=>{if(!confirm('Удалить операцию?'))return;txs=txs.filter(t=>t.id!==id);save();render();toast('Операция удалена');};
+['f-type','f-cat','f-sort'].forEach(id=>document.getElementById(id).addEventListener('change',render));
+document.getElementById('btn-clear').addEventListener('click',()=>{document.getElementById('f-type').value='';document.getElementById('f-cat').value='';document.getElementById('f-sort').value='date-desc';render();});
+function toast(txt){const el=document.getElementById('toast');el.textContent=txt;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500);}
+function render(){
+  const inc=txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const bal=inc-exp;
+  const expTxs=txs.filter(t=>t.type==='expense');
+  document.getElementById('hdr-balance').textContent=fmt(bal);
+  document.getElementById('c-income').textContent=fmt(inc);
+  document.getElementById('c-expense').textContent=fmt(exp);
+  document.getElementById('c-balance').textContent=fmt(bal);
+  const rec=txs.slice(0,7);
+  document.getElementById('recent-list').innerHTML=!rec.length?'<li class="empty"><div class="empty-icon">📋</div>Операций пока нет.<br>Добавьте первую!</li>':rec.map(t=>`<li class="ritem"><span class="rdot ${t.type}"></span><span class="rdesc">${esc(t.desc)}</span><span class="rcat">${esc(t.cat)}</span><span class="ramt ${t.type}">${t.type==='income'?'+':'-'}${fmt(t.amount)}</span></li>`).join('');
+  const tc=document.getElementById('top-cats');
+  if(!expTxs.length){tc.innerHTML='<div class="empty"><div class="empty-icon">📊</div>Нет данных</div>';}
+  else{const cats={};expTxs.forEach(t=>cats[t.cat]=(cats[t.cat]||0)+t.amount);const sorted=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,5);const mx=sorted[0][1];tc.innerHTML=sorted.map(([c,s])=>`<div class="catrow"><span class="catlabel">${esc(c)}</span><div class="cattrack"><div class="catfill" style="width:${(s/mx*100).toFixed(1)}%"></div></div><span class="catval">${fmt(s)}</span></div>`).join('');}
+  const ftype=document.getElementById('f-type').value;const fsort=document.getElementById('f-sort').value;
+  const allCats=[...new Set(txs.map(t=>t.cat))].sort();const cs=document.getElementById('f-cat');const cv=cs.value;
+  cs.innerHTML='<option value="">Все категории</option>';allCats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;if(c===cv)o.selected=true;cs.appendChild(o)});
+  const fcat=cs.value;
+  let filtered=[...txs];
+  if(ftype)filtered=filtered.filter(t=>t.type===ftype);
+  if(fcat)filtered=filtered.filter(t=>t.cat===fcat);
+  if(fsort==='date-asc')filtered.sort((a,b)=>a.date.localeCompare(b.date));
+  else if(fsort==='amt-desc')filtered.sort((a,b)=>b.amount-a.amount);
+  else if(fsort==='amt-asc')filtered.sort((a,b)=>a.amount-b.amount);
+  document.getElementById('tx-count-label').textContent=`${filtered.length} ${pl(filtered.length,'запись','записи','записей')}`;
+  document.getElementById('tx-body').innerHTML=!filtered.length?'<tr><td colspan="6" class="empty">Нет операций</td></tr>':filtered.map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.desc)}</td><td>${esc(t.cat)}</td><td><span class="badge ${t.type}">${t.type==='income'?'Доход':'Расход'}</span></td><td class="ramt ${t.type}" style="font-weight:600">${t.type==='income'?'+':'-'}${fmt(t.amount)}</td><td><button class="delbtn" onclick="delTx(${t.id})">✕</button></td></tr>`).join('');
+  const incTxs=txs.filter(t=>t.type==='income');
+  const ab=document.getElementById('ana-bars');const sb=document.getElementById('stbl-body');
+  if(!expTxs.length){ab.innerHTML='<div class="empty"><div class="empty-icon">📉</div>Нет расходов</div>';sb.innerHTML='<tr><td colspan="3" class="empty">Нет данных</td></tr>';}
+  else{const cats={};expTxs.forEach(t=>cats[t.cat]=(cats[t.cat]||0)+t.amount);const sorted=Object.entries(cats).sort((a,b)=>b[1]-a[1]);const mx=sorted[0][1];const cols=['#ff5470','#f0c040','#818cf8','#3ecf8e','#06b6d4','#ec4899','#8b5cf6','#f97316','#10b981'];
+  ab.innerHTML=sorted.map(([c,s],i)=>`<div class="anarow"><span class="analabel">${esc(c)}</span><div class="anatrack"><div class="anafill" style="width:${(s/mx*100).toFixed(1)}%;background:${cols[i%cols.length]}"></div></div><span class="anaval">${fmt(s)}</span></div>`).join('');
+  sb.innerHTML=sorted.map(([c,s])=>`<tr><td>${esc(c)}</td><td style="color:var(--expense)">${fmt(s)}</td><td style="color:var(--muted)">${exp?(s/exp*100).toFixed(1):0}%</td></tr>`).join('');}
+  document.getElementById('st-cnt').textContent=txs.length;
+  document.getElementById('st-ae').textContent=fmt(avg(expTxs));
+  document.getElementById('st-ai').textContent=fmt(avg(incTxs));
+  document.getElementById('st-me').textContent=fmt(maxA(expTxs));
+  document.getElementById('st-mi').textContent=fmt(maxA(incTxs));
+  document.getElementById('st-ti').textContent=fmt(inc);
+  document.getElementById('st-te').textContent=fmt(exp);
+}
+function fmtDate(d){if(!d)return'—';const[y,m,day]=d.split('-');const months=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];return `${+day} ${months[+m-1]} ${y}`;}
+function pl(n,one,few,many){const mod10=n%10,mod100=n%100;if(mod10===1&&mod100!==11)return one;if(mod10>=2&&mod10<=4&&(mod100<10||mod100>=20))return few;return many;}
+render();
+</script>
+</body>
+</html>
